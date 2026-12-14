@@ -311,6 +311,7 @@ export default function PostCard({
       itemId={post.id}
       targetType="post"
       circleId={post.circleId}
+      convertedToDiscussionId={post.convertedToDiscussionId}
       authorName={post.authorName || post.author?.displayName || 'Orvexa Member'}
       authorInitials={post.authorInitials || post.authorName?.slice(0, 2).toUpperCase() || 'OP'}
       authorColor={post.authorColor || 'purple'}

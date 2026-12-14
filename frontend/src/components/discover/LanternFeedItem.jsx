@@ -14,14 +14,11 @@ import {
   GitBranch,
   Sparkles,
   X,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 import Avatar from '../common/Avatar';
 import ReportModal from '../common/ReportModal';
 import InlinePostComments from './InlinePostComments';
 import { apiGet, apiPost } from '../../api/client';
-import { useAuth } from '../../hooks/useAuth';
 import FeedLayoutContext from '../../context/FeedLayoutContext';
 
 function formatRelativeShort(dateInput) {
@@ -87,26 +84,13 @@ function PostModal({
   onClose,
   onLike,
   onSave,
-  onComment,
-  onShare,
-  onStartEdit,
-  onStartDelete,
-  onStartConvert,
-  onSynthesizeKnowledge,
-  isOwner,
-  user,
-  navigate,
 }) {
-  const [expandedBody, setExpandedBody] = useState(false);
   const [loadedImageUrl, setLoadedImageUrl] = useState('');
   const [errorImageUrl, setErrorImageUrl] = useState('');
   const [replies, setReplies] = useState(null);
-  const [loadingReplies, setLoadingReplies] = useState(false);
-  const [focusTrigger, setFocusTrigger] = useState(0);
-  const commentsContainerRef = useRef(null);
+  const [loadingReplies, setLoadingReplies] = useState(true);
   const [override, setOverride] = useState(null);
-  const [commentText, setCommentText] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const commentsContainerRef = useRef(null);
 
   const activeOverride = override?.id === post.id ? override : null;
   const likes = activeOverride?.likes ?? (post.likeCount || 0);
@@ -115,40 +99,39 @@ function PostModal({
   const commentCount = activeOverride?.commentCount ?? (replies !== null ? replies.length : post.commentCount ?? post.commentsCount ?? 0);
 
   useEffect(() => {
-    if (isOpen) {
-      // Prevent body scroll when modal is open
-      document.body.style.overflow = 'hidden';
-      // Load comments when modal opens
-      if (replies === null) {
-        loadReplies();
-      }
+    if (!isOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    let active = true;
+    if (replies === null) {
+      const fetchReplies = async () => {
+        try {
+          const res = await apiGet(`/posts/${post.id}`);
+          if (!active) return;
+          const fetchedReplies = res?.replies || [];
+          setReplies(fetchedReplies);
+          if (res?.post) {
+            setOverride({
+              id: post.id,
+              likes: res.post.likeCount ?? likes,
+              liked: Boolean(res.post.hasLiked ?? res.post.isLiked),
+              saved: Boolean(res.post.saved ?? res.post.isSaved),
+              commentCount: fetchedReplies.length,
+            });
+          }
+        } catch {
+          if (active) setReplies((prev) => prev || []);
+        } finally {
+          if (active) setLoadingReplies(false);
+        }
+      };
+      void fetchReplies();
     }
     return () => {
-      document.body.style.overflow = '';
+      active = false;
+      document.body.style.overflow = previousOverflow;
     };
-  }, [isOpen]);
-
-  const loadReplies = async () => {
-    setLoadingReplies(true);
-    try {
-      const res = await apiGet(`/posts/${post.id}`);
-      const fetchedReplies = res?.replies || [];
-      setReplies(fetchedReplies);
-      if (res?.post) {
-        setOverride({
-          id: post.id,
-          likes: res.post.likeCount ?? likes,
-          liked: Boolean(res.post.hasLiked ?? res.post.isLiked),
-          saved: Boolean(res.post.saved ?? res.post.isSaved),
-          commentCount: fetchedReplies.length,
-        });
-      }
-    } catch {
-      setReplies((prev) => prev || []);
-    } finally {
-      setLoadingReplies(false);
-    }
-  };
+  }, [isOpen, replies, post.id, likes]);
 
   const handleLike = async () => {
     try {
@@ -186,38 +169,9 @@ function PostModal({
     }
   };
 
-  const handleSubmitComment = async (e) => {
-    e.preventDefault();
-    const trimmed = commentText.trim();
-    if (!trimmed) return;
-    if (!user) {
-      navigate('/login');
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      const res = await apiPost(`/posts/${post.id}/replies`, {
-        body: trimmed,
-      });
-      if (res?.reply) {
-        setReplies((prev) => [...(prev || []), res.reply]);
-        const updatedCount = (replies?.length || 0) + 1;
-        setOverride({ id: post.id, likes, liked, saved, commentCount: updatedCount });
-        setCommentText('');
-      }
-    } catch (err) {
-      console.error('Failed to add comment:', err);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const hasLongBody = typeof post.body === 'string' && post.body.trim().length > 110;
   const profileHref = post.authorUsername ? `/profile/${post.authorUsername}` : null;
   const typeBadge = TYPE_BADGE_STYLES[post.targetType || 'post'] || TYPE_BADGE_STYLES.post;
   const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-  const relativeShort = formatRelativeShort(post.createdAt);
   const relativeAgo = formatRelativeAgo(post.createdAt);
   const imgLoaded = Boolean(post.imageUrl) && loadedImageUrl === post.imageUrl;
   const imgError = Boolean(post.imageUrl) && errorImageUrl === post.imageUrl;
@@ -237,9 +191,13 @@ function PostModal({
       {/* Modal Content - Instagram Style */}
       <div className="relative flex flex-col md:flex-row h-[min(90vh,760px)] w-full max-w-6xl overflow-hidden rounded-xl" style={{ backgroundColor: 'var(--surface)' }}>
         {/* Left Side - Post Media */}
-        {post.imageUrl && !imgError && (
-          <div className="relative w-full md:flex-[0_0_58%] h-[38vh] md:h-full shrink-0" style={{ backgroundColor: 'var(--surface-2)' }}>
-            {!imgLoaded && <div className="absolute inset-0 lantern-skeleton" />}
+        <div
+          className="relative w-full md:flex-[0_0_58%] h-[38vh] md:h-full shrink-0"
+          style={{ backgroundColor: isDark ? '#000' : '#fff' }}
+          role={!post.imageUrl || imgError ? 'img' : undefined}
+          aria-label={!post.imageUrl || imgError ? 'No image available' : undefined}
+        >
+          {post.imageUrl && !imgError && (
             <img
               src={post.imageUrl}
               alt={post.title || post.authorName}
@@ -248,13 +206,13 @@ function PostModal({
               onError={() => setErrorImageUrl(post.imageUrl)}
               className={`w-full h-full object-contain transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
             />
-            {post.badgeLabel && (
-              <span className="absolute right-3 bottom-3 z-10 px-2 py-1 rounded text-[11px] font-semibold" style={{ backgroundColor: 'rgba(0,0,0,0.7)', color: '#fff' }}>
-                {post.badgeLabel}
-              </span>
-            )}
-          </div>
-        )}
+          )}
+          {post.imageUrl && !imgError && post.badgeLabel && (
+            <span className="absolute right-3 bottom-3 z-10 px-2 py-1 rounded text-[11px] font-semibold" style={{ backgroundColor: 'rgba(0,0,0,0.7)', color: '#fff' }}>
+              {post.badgeLabel}
+            </span>
+          )}
+        </div>
 
         {/* Right Side - Post Details and Comments */}
         <div className="flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col md:flex-[0_0_42%]">
@@ -327,23 +285,9 @@ function PostModal({
 
             {/* Body */}
             {post.body && (
-              <p className={`leading-relaxed whitespace-pre-line ${expandedBody ? '' : 'line-clamp-3'}`} style={{ color: 'var(--ink-2)', fontSize: '15px' }}>
+              <p className="leading-relaxed whitespace-pre-line" style={{ color: 'var(--ink-2)', fontSize: '15px' }}>
                 {post.body}
               </p>
-            )}
-
-            {hasLongBody && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setExpandedBody((prev) => !prev);
-                }}
-                className="text-sm font-semibold cursor-pointer inline-flex items-center gap-1"
-                style={{ color: 'var(--accent)' }}
-              >
-                {expandedBody ? 'Show less' : 'Show more'}
-              </button>
             )}
 
             {/* Circle Badge */}
@@ -388,7 +332,7 @@ function PostModal({
 
               <button
                 type="button"
-                onClick={onComment}
+                onClick={() => commentsContainerRef.current?.scrollIntoView({ behavior: 'smooth' })}
                 className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg cursor-pointer transition-colors"
                 style={{ color: 'var(--ink-2)', backgroundColor: 'var(--accent-soft)' }}
                 aria-label={`${commentCount} comments`}
@@ -418,107 +362,22 @@ function PostModal({
             </div>
 
             {/* Comments Section */}
-            <div ref={commentsContainerRef} className="mt-4 pt-4 border-t space-y-3" style={{ borderColor: 'var(--border)' }}>
-              {loadingReplies ? (
-                <div className="space-y-3 pt-2" aria-label="Loading comments">
-                  {[0, 1].map((idx) => (
-                    <div key={idx} className="flex gap-3">
-                      <div className="w-8 h-8 rounded-full lantern-skeleton shrink-0" />
-                      <div className="flex-1 space-y-1.5 rounded-xl p-3" style={{ backgroundColor: 'var(--surface-2)' }}>
-                        <div className="h-3 w-28 rounded lantern-skeleton" />
-                        <div className="h-3 w-full rounded lantern-skeleton" />
-                        <div className="h-3 w-2/3 rounded lantern-skeleton" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : replies?.length === 0 ? (
-                <p className="text-sm py-4 text-center" style={{ color: 'var(--muted)' }}>
-                  No comments yet. Be the first to share your thoughts!
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {replies?.map((reply) => (
-                    <div key={reply.id} className="flex gap-3">
-                      <Avatar
-                        src={reply.authorAvatar}
-                        initials={reply.authorInitials || reply.authorName?.slice(0, 2).toUpperCase() || 'OP'}
-                        color={reply.authorColor || 'blue'}
-                        size="w-8 h-8 text-[11px]"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="rounded-xl p-3" style={{ backgroundColor: 'var(--surface-2)' }}>
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[13px] font-bold truncate" style={{ color: 'var(--ink)' }}>
-                                  {reply.authorName || 'Orvexa Member'}
-                                </span>
-                                {Boolean(post.authorId) &&
-                                  String(reply.authorId?.id || reply.authorId) === String(post.authorId?.id || post.authorId) && (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--muted)', color: '#ffffff' }}>
-                                      Author
-                                    </span>
-                                  )}
-                              </div>
-                              {reply.authorHeadline && (
-                                <div className="text-[11px] truncate" style={{ color: 'var(--muted)' }}>
-                                  {reply.authorHeadline}
-                                </div>
-                              )}
-                            </div>
-                            <span className="text-[11px] shrink-0" style={{ color: 'var(--muted)' }}>
-                              {formatRelativeShort(reply.createdAt)}
-                            </span>
-                          </div>
-                          <p className="mt-2 text-[13.5px] leading-relaxed whitespace-pre-line" style={{ color: 'var(--ink-2)' }}>
-                            {reply.body}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Comment Composer */}
-              <form onSubmit={handleSubmitComment} className="mt-3 flex items-start gap-3">
-                <Avatar
-                  src={user?.avatar}
-                  initials={user?.initials || 'OP'}
-                  color={user?.avatarColor || 'purple'}
-                  size="w-8 h-8 text-[11px]"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 rounded-lg border px-4 py-2" style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border-strong)' }}>
-                    <input
-                      type="text"
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Add a comment..."
-                      className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none"
-                      style={{ color: 'var(--ink)' }}
-                      disabled={!user}
-                    />
-                    {commentText.trim() && (
-                      <button
-                        type="submit"
-                        disabled={submitting || !commentText.trim()}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-bold text-white cursor-pointer disabled:opacity-50 shrink-0"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>{submitting ? 'Posting' : 'Post'}</span>
-                      </button>
-                    )}
-                  </div>
-                  {!user && (
-                    <p className="text-[12px] mt-1" style={{ color: 'var(--muted)' }}>
-                      <Link to="/login" className="underline hover:no-underline" style={{ color: 'var(--accent)' }}>Sign in</Link> to comment
-                    </p>
-                  )}
-                </div>
-              </form>
+            <div ref={commentsContainerRef}>
+              <InlinePostComments
+                post={post}
+                replies={replies || []}
+                loading={loadingReplies}
+                onReplyAdded={(reply, updatedCount) => {
+                  setReplies((currentReplies) => [...(currentReplies || []), reply]);
+                  setOverride({
+                    id: post.id,
+                    likes,
+                    liked,
+                    saved,
+                    commentCount: updatedCount ?? (replies?.length || 0) + 1,
+                  });
+                }}
+              />
             </div>
           </div>
         </div>
@@ -531,6 +390,7 @@ export default function LanternFeedItem({
   itemId,
   targetType = 'post',
   circleId = null,
+  convertedToDiscussionId = null,
   authorName = 'Orvexa Member',
   authorInitials = 'OP',
   authorColor = 'purple',
@@ -565,7 +425,6 @@ export default function LanternFeedItem({
 }) {
   const { feedLayout } = useContext(FeedLayoutContext);
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [expandedBody, setExpandedBody] = useState(false);
   const [loadedImageUrl, setLoadedImageUrl] = useState('');
   const [errorImageUrl, setErrorImageUrl] = useState('');
@@ -1036,20 +895,12 @@ export default function LanternFeedItem({
             isSaved,
             isOwner,
             authorId,
+            convertedToDiscussionId,
           }}
           isOpen={showModal}
           onClose={() => setShowModal(false)}
           onLike={onLike}
           onSave={onSave}
-          onComment={() => {}}
-          onShare={handleShareClick}
-          onStartEdit={onStartEdit}
-          onStartDelete={onStartDelete}
-          onStartConvert={onStartConvert}
-          onSynthesizeKnowledge={onSynthesizeKnowledge}
-          isOwner={isOwner}
-          user={user}
-          navigate={navigate}
         />
       )}
     </>
