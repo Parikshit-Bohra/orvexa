@@ -221,7 +221,9 @@ export default function AppLayout() {
       setFeedLayout={setFeedLayout}
     >
       <div
-        className={`min-h-screen transition-colors duration-200 ${darkMode ? 'dark' : ''} pb-16 md:pb-0`}
+        className={`min-h-screen transition-colors duration-200 ${darkMode ? 'dark' : ''} ${
+          isFeedRoute ? 'discover-layout' : ''
+        } pb-16 md:pb-0`}
         style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)', fontFamily: 'var(--font)' }}
       >
         {/* Sidebar hover blur overlay */}
@@ -481,7 +483,7 @@ export default function AppLayout() {
           onMouseLeave={() => setLeftSidebarHovered(false)}
         />
 
-        <main className="lantern-main">
+        <main className={`lantern-main ${isFeedRoute ? 'lantern-main-discover' : ''}`}>
           <div className={isFeedRoute && feedLayout !== 'grid' ? 'lantern-feed' : 'w-full max-w-5xl min-w-0'}>
             <Outlet
               context={{

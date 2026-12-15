@@ -47,9 +47,9 @@ export function FeedPostSkeleton() {
   );
 }
 
-export function FeedSkeleton({ count = 3 }) {
+export function FeedSkeleton({ count = 3, className = '' }) {
   return (
-    <div role="status" aria-label="Loading feed">
+    <div role="status" aria-label="Loading feed" className={className}>
       {Array.from({ length: count }).map((_, idx) => (
         <FeedPostSkeleton key={idx} />
       ))}
