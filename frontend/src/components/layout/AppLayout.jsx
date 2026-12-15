@@ -215,7 +215,11 @@ export default function AppLayout() {
   const sidebarHovered = leftSidebarHovered || rightSidebarHovered;
 
   return (
-    <FeedLayoutProvider>
+    <FeedLayoutProvider
+      feedLayout={feedLayout}
+      toggleFeedLayout={toggleFeedLayout}
+      setFeedLayout={setFeedLayout}
+    >
       <div
         className={`min-h-screen transition-colors duration-200 ${darkMode ? 'dark' : ''} pb-16 md:pb-0`}
         style={{ backgroundColor: 'var(--bg)', color: 'var(--ink)', fontFamily: 'var(--font)' }}
