@@ -389,9 +389,10 @@ export default function DiscoverView() {
 
       {/* Central Stream or Multi-Column Grid */}
       {loading ? (
-        <div className={feedLayout === 'grid' ? 'lantern-grid' : ''}>
-          <FeedSkeleton count={feedLayout === 'grid' ? 6 : 3} />
-        </div>
+        <FeedSkeleton
+          count={feedLayout === 'grid' ? 3 : 1}
+          className={feedLayout === 'grid' ? 'lantern-grid' : ''}
+        />
       ) : authRequired ? (
         <div
           className="py-16 text-center space-y-3 rounded-2xl border p-8"

@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 
 const FeedLayoutContext = createContext({
   feedLayout: 'single',
@@ -13,4 +13,9 @@ export function FeedLayoutProvider({ children, feedLayout, toggleFeedLayout, set
     </FeedLayoutContext.Provider>
   );
 }
+
+export function useFeedLayout() {
+  return useContext(FeedLayoutContext);
+}
+
 export default FeedLayoutContext;

@@ -6,6 +6,7 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f7f7f8;
+  --discover-canvas: #ffffff;
   --ink: #17213f;
   --ink-2: #38425b;
   --muted: #737b8d;
@@ -38,6 +39,7 @@
   --bg: #12101a;
   --surface: #1b1726;
   --surface-2: #252033;
+  --discover-canvas: var(--bg);
   --ink: #f3effb;
   --ink-2: #cfc7df;
   --muted: #988eb0;
@@ -1359,6 +1361,28 @@ body {
   background: var(--bg);
 }
 
+.discover-layout .lantern-topbar {
+  background: color-mix(in srgb, var(--discover-canvas) 96%, transparent);
+}
+
+.discover-layout .lantern-sidebar-panel,
+.discover-layout .lantern-right-panel,
+.discover-layout .lantern-sidebar-slot.is-expanded .lantern-sidebar-panel,
+.discover-layout .lantern-sidebar-slot.is-pinned .lantern-sidebar-panel,
+.discover-layout .lantern-right-slot.is-expanded .lantern-right-panel,
+.discover-layout .lantern-right-slot.is-pinned .lantern-right-panel {
+  background: var(--surface);
+}
+
+.dark .discover-layout .lantern-sidebar-panel,
+.dark .discover-layout .lantern-right-panel,
+.dark .discover-layout .lantern-sidebar-slot.is-expanded .lantern-sidebar-panel,
+.dark .discover-layout .lantern-sidebar-slot.is-pinned .lantern-sidebar-panel,
+.dark .discover-layout .lantern-right-slot.is-expanded .lantern-right-panel,
+.dark .discover-layout .lantern-right-slot.is-pinned .lantern-right-panel {
+  background: var(--bg);
+}
+
 .lantern-nav-label {
   display: inline-block;
   white-space: nowrap;
@@ -1488,6 +1512,10 @@ body {
   padding: 8px 24px 96px;
 }
 
+.lantern-main-discover {
+  background-color: var(--discover-canvas);
+}
+
 .lantern-feed {
   width: 100%;
   max-width: 596px;
@@ -1516,7 +1544,7 @@ body {
 .lantern-grid .lantern-post {
   margin-top: 0 !important;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: #fff;
   border-radius: 14px;
   padding: 16px;
   height: 100%;
@@ -1526,9 +1554,68 @@ body {
   contain: layout style;
 }
 
+.lantern-feed .lantern-post {
+  background: #fff;
+  border-radius: 12px;
+}
+
+.dark .lantern-grid .lantern-post,
+.dark .lantern-feed .lantern-post {
+  background: rgb(24 24 27 / 60%);
+}
+
+.lantern-grid .lantern-post.is-grid-card {
+  cursor: pointer;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+
+.lantern-grid .lantern-post.is-grid-card:hover {
+  border-color: rgb(59 130 246 / 50%);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgb(15 23 42 / 10%));
+}
+
 .lantern-grid .lantern-post-title {
   font-size: 17px;
   margin-top: 14px;
+}
+
+.lantern-grid .lantern-post.is-grid-card .lantern-post-title {
+  font-size: 16px;
+}
+
+.lantern-post-content {
+  display: contents;
+}
+
+.lantern-grid .lantern-post.is-text-only-card .lantern-post-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.lantern-grid .lantern-post.is-editorial-centered .lantern-post-content {
+  justify-content: center;
+}
+
+.lantern-grid .lantern-post.is-editorial-centered .lantern-post-title {
+  margin-top: 0;
+  font-size: 18px;
+  line-height: 1.375;
+}
+
+.lantern-grid .lantern-post-body.is-grid-image-clamped,
+.lantern-grid .lantern-post-body.is-grid-text-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lantern-grid .lantern-post-body.is-grid-image-clamped {
+  -webkit-line-clamp: 2;
+}
+
+.lantern-grid .lantern-post-body.is-grid-text-clamped {
+  -webkit-line-clamp: 6;
 }
 
 .lantern-grid .lantern-actions {
@@ -1544,7 +1631,7 @@ body {
   max-width: 140px;
 }
 
-/* Fix for show more button in grid - don't expand card */
+/* Keep non-post card actions aligned in grid mode. */
 .lantern-grid .lantern-show-more {
   margin-top: auto;
   align-self: flex-start;
@@ -1622,6 +1709,49 @@ body {
   color: var(--muted);
   font-weight: 400;
   font-size: 14.5px;
+}
+
+.lantern-type-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.lantern-type-badge--post {
+  background: #fff0eb;
+  color: #9f3a38;
+}
+
+.lantern-type-badge--discussion {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.lantern-type-badge--knowledge {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.dark .lantern-type-badge--post {
+  background: #482724;
+  color: #fecaca;
+}
+
+.dark .lantern-type-badge--discussion {
+  background: #30234a;
+  color: #ddd6fe;
+}
+
+.dark .lantern-type-badge--knowledge {
+  background: #17352b;
+  color: #a7f3d0;
 }
 
 .lantern-post-kebab {
