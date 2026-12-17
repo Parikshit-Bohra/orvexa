@@ -112,7 +112,7 @@ export default function PostCard({
       setOverride({ id: post.id, likes, liked, saved: nextSaved, commentCount });
       onPostUpdated?.({ ...post, saved: nextSaved, isSaved: nextSaved });
     } catch {
-      setOverride({ id: post.id, likes, liked, saved: !saved, commentCount });
+      // Keep the confirmed saved state unchanged; a failed request is not a toggle.
     }
   };
 

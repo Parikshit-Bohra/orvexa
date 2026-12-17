@@ -1,4 +1,3 @@
-import React from 'react';
 
 export const ORVEXA_GLYPHS = {
   // 'o' with clean inner hole, smooth planetary ring across front body, sage dot, and top sparkle

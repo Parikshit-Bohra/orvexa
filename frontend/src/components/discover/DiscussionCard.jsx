@@ -31,7 +31,7 @@ export default function DiscussionCard({ discussion, onOpenDetail }) {
       const res = await apiPost(`/discussions/${discussion.id}/save`, {});
       setOverride({ id: discussion.id, votes, voted, saved: Boolean(res?.saved) });
     } catch {
-      setOverride({ id: discussion.id, votes, voted, saved: !saved });
+      // Keep the last confirmed server state; a failed request is not a toggle.
     }
   };
 

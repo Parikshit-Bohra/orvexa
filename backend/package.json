@@ -10,8 +10,8 @@
     "db:migrate": "dbmate --env-file .env --env DIRECT_URL --migrations-dir migrations --no-dump-schema --migration-lock migrate",
     "db:status": "dbmate --env-file .env --env DIRECT_URL --migrations-dir migrations --no-dump-schema status",
     "db:new": "dbmate --migrations-dir migrations new",
-    "seed:demo": "SEED_DEMO_DATA=true node src/seeds/seedSql.js",
-    "seed:demo:dry-run": "SEED_DEMO_DATA=true node src/seeds/seedSql.js --dry-run"
+    "seed:demo": "cross-env SEED_DEMO_DATA=true node src/seeds/seedSql.js",
+    "seed:demo:dry-run": "cross-env SEED_DEMO_DATA=true node src/seeds/seedSql.js --dry-run"
   },
   "keywords": [],
   "author": "",
@@ -27,7 +27,8 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "cross-env": "^10.1.0",
     "dbmate": "^2.38.2",
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.11"
   }
 }

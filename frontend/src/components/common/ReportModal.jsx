@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Flag, X } from 'lucide-react';
 import { apiPost } from '../../api/client';
 

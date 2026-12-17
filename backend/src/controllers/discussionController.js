@@ -11,6 +11,7 @@ import {
   updateDiscussionContribution,
 } from '../repositories/discussionRepo.js';
 import { getFollowedUserIds } from '../repositories/feedRepo.js';
+import { getSavedContent, toggleSavedContent } from '../repositories/libraryRepo.js';
 
 const respondError = (res, result) => {
   if (!result?.error) return false;
@@ -85,6 +86,16 @@ export const upvoteDiscussion = async (req, res, next) => {
     const result = await toggleDiscussionVote(req.params.discussionId, req.user.id);
     if (!result) return res.status(404).json({ error: 'Discussion not found' });
     res.json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const saveDiscussion = async (req, res, next) => {
+  try {
+    const content = (await getSavedContent('discussion', [req.params.discussionId], req.user.id))[0];
+    if (!content) return res.status(404).json({ message: 'Discussion is unavailable or inaccessible' });
+    res.json(await toggleSavedContent(req.user.id, 'discussion', req.params.discussionId, content));
   } catch (err) {
     next(err);
   }

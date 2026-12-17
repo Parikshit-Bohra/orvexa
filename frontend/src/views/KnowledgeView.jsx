@@ -72,6 +72,7 @@ export default function KnowledgeView() {
         setDraftsCount(res.drafts.length);
       }
     } catch {
+      setDraftsList([]);
     } finally {
       setLoadingDrafts(false);
     }

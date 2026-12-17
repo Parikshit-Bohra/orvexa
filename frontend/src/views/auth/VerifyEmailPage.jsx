@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, MailCheck, ArrowRight } from 'lucide-react';
 import { apiPost } from '../../api/client';

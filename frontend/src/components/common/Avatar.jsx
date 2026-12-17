@@ -1,4 +1,3 @@
-import React from 'react';
 
 const COLOR_MAP = {
   purple: 'bg-[#8a62d5]',

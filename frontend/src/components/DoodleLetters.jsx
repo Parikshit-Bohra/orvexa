@@ -1,4 +1,3 @@
-import React from 'react';
 
 // Social-publishing SVG doodles styled in the Orvexa brand palette
 export const DOODLES = [

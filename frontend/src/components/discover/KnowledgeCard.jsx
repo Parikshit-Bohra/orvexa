@@ -36,7 +36,7 @@ export default function KnowledgeCard({ article, onOpenReader }) {
       const res = await apiPost(`/knowledge/${article.id}/save`, {});
       setOverride({ id: article.id, helpful, voted, saved: Boolean(res?.saved) });
     } catch {
-      setOverride({ id: article.id, helpful, voted, saved: !saved });
+      // Keep the confirmed saved state unchanged; a failed request is not a toggle.
     }
   };
 

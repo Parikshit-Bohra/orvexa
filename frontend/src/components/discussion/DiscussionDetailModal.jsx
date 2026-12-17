@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Bot, Send, Pencil, Trash2, Flag, Check, XCircle } from 'lucide-react';
+import { X, Bot, Send, Pencil, Trash2, Flag, Check, XCircle, Bookmark } from 'lucide-react';
 import Avatar from '../common/Avatar';
 import { apiGet, apiPost, apiPatch, apiDelete } from '../../api/client';
 import { useAuth } from '../../hooks/useAuth';
@@ -32,6 +32,7 @@ export default function DiscussionDetailModal({ discussion, onClose, onOpenAiStu
     discussion.voteCount !== undefined ? discussion.voteCount : (discussion.votes || 0)
   );
   const [voted, setVoted] = useState(Boolean(discussion.hasUpvoted || discussion.viewerVote === 1));
+  const [isSaved, setIsSaved] = useState(Boolean(discussion.isSaved || discussion.saved));
 
   useEffect(() => {
     if (discussion?.id) {
@@ -44,6 +45,7 @@ export default function DiscussionDetailModal({ discussion, onClose, onOpenAiStu
             const vCount = res.discussion.voteCount !== undefined ? res.discussion.voteCount : res.discussion.votes;
             setVotes(vCount);
             setVoted(Boolean(res.discussion.hasUpvoted || res.discussion.viewerVote === 1));
+            setIsSaved(Boolean(res.discussion.isSaved || res.discussion.saved));
           }
           if (res?.contributions) {
             setContributions(res.contributions);
@@ -78,6 +80,20 @@ export default function DiscussionDetailModal({ discussion, onClose, onOpenAiStu
       onDiscussionUpdate?.(updatedDiscussion);
     } catch {
       // rollback or handle error
+    }
+  };
+
+  const handleSave = async () => {
+    try {
+      const res = await apiPost(`/discussions/${discussion.id}/save`, {});
+      setIsSaved(Boolean(res.saved));
+      setDiscussionData((current) => ({
+        ...(current || {}),
+        isSaved: Boolean(res.saved),
+        saved: Boolean(res.saved),
+      }));
+    } catch {
+      // Leave the save state unchanged when the request fails.
     }
   };
 
@@ -347,6 +363,15 @@ export default function DiscussionDetailModal({ discussion, onClose, onOpenAiStu
           >
             <span>↑ Upvote</span>
             <b>{votes}</b>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSave}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${isSaved ? 'bg-[#eef1ff] text-[#5369ce]' : 'border border-[#e9e9ed] text-[#737b8d]'}`}
+          >
+            <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+            {isSaved ? 'Saved' : 'Save'}
           </button>
 
           <button

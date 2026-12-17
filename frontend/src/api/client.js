@@ -64,7 +64,7 @@ export const apiRequest = async (endpoint, options = {}) => {
       }
     }
 
-    const error = new Error(data.error || `Request failed with status ${response.status}`);
+    const error = new Error(data.error || data.message || `Request failed with status ${response.status}`);
     error.status = response.status;
     error.code = data.code;
     error.data = data;

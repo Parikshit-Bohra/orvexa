@@ -1,18 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link, useOutletContext } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ArrowLeft,
   ThumbsUp,
-  Bookmark,
-  Share2,
   Bot,
   MessageSquare,
   CornerDownRight,
   ChevronDown,
   ChevronRight,
   Trash2,
-  ExternalLink,
-  Sparkles,
   Send,
   Edit3,
   Check,
@@ -85,7 +81,9 @@ export default function DiscussionReaderView() {
         isUpvoted: res.hasVoted,
       }));
       showToast?.(res.hasVoted ? 'Upvoted discussion' : 'Upvote removed');
-    } catch {}
+    } catch {
+      // Keep the current optimistic state if the request fails.
+    }
   };
 
   const handleDeleteDiscussion = async () => {

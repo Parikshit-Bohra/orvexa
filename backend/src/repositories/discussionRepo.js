@@ -46,7 +46,11 @@ const getDiscussionRow = async (discussionId, viewerId, { lock = false, client =
             EXISTS (
               SELECT 1 FROM discussion_votes dv
               WHERE dv.discussion_id = d.id AND dv.user_id = $2
-            ) AS "viewerVoted"
+            ) AS "viewerVoted",
+            EXISTS (
+              SELECT 1 FROM saves s
+              WHERE s.item_type = 'discussion' AND s.item_id = d.id AND s.user_id = $2
+            ) AS "isSaved"
      FROM discussions d
      JOIN users u ON u.id = d.author_id
      LEFT JOIN circles c ON c.id = d.circle_id
@@ -113,7 +117,11 @@ export const getDiscussions = async ({
             EXISTS (
               SELECT 1 FROM discussion_votes dv
               WHERE dv.discussion_id = d.id AND dv.user_id = $1
-            ) AS "viewerVoted"
+            ) AS "viewerVoted",
+            EXISTS (
+              SELECT 1 FROM saves s
+              WHERE s.item_type = 'discussion' AND s.item_id = d.id AND s.user_id = $1
+            ) AS "isSaved"
      FROM discussions d
      JOIN users u ON u.id = d.author_id
      LEFT JOIN circles c ON c.id = d.circle_id
@@ -129,6 +137,8 @@ export const getDiscussions = async ({
     contributorCount: discussion.contributorsCount,
     viewerVote: discussion.viewerVoted ? 1 : 0,
     hasUpvoted: Boolean(discussion.viewerVoted),
+    isSaved: Boolean(discussion.isSaved),
+    saved: Boolean(discussion.isSaved),
   }));
 };
 
@@ -158,6 +168,8 @@ export const getDiscussionDetail = async (discussionId, viewerId) => {
       contributorCount,
       viewerVote: discussion.viewerVoted ? 1 : 0,
       hasUpvoted: Boolean(discussion.viewerVoted),
+      isSaved: Boolean(discussion.isSaved),
+      saved: Boolean(discussion.isSaved),
       originPost: originPostResult.rows[0] ?? null,
     },
     contributions,

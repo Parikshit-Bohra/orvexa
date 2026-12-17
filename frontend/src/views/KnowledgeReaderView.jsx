@@ -20,7 +20,6 @@ export default function KnowledgeReaderView() {
 
   const [article, setArticle] = useState(null);
   const [relatedArticles, setRelatedArticles] = useState([]);
-  const [moreFromAuthor, setMoreFromAuthor] = useState([]);
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -52,7 +51,6 @@ export default function KnowledgeReaderView() {
           setHasVotedHelpful(res.article.hasVotedHelpful);
           setIsFollowing(res.article.isFollowingAuthor);
           setRelatedArticles(res.relatedArticles || []);
-          setMoreFromAuthor(res.moreFromAuthor || []);
         }
         if (srcRes?.sources) {
           setSources(srcRes.sources);
