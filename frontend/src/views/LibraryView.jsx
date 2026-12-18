@@ -82,7 +82,12 @@ export default function LibraryView() {
 
   useEffect(() => {
     const timer = window.setTimeout(loadLibrary, 250);
-    return () => window.clearTimeout(timer);
+    const refresh = () => loadLibrary();
+    window.addEventListener('orvexa-library-refresh', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('orvexa-library-refresh', refresh);
+    };
   }, [search, sort, status]);
 
   const selectCollection = async (collection) => {

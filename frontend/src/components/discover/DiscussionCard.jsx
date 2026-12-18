@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import LanternFeedItem from './LanternFeedItem';
 import { apiPost } from '../../api/client';
 
 export default function DiscussionCard({ discussion, onOpenDetail }) {
+  const outletContext = useOutletContext();
+  const showToast = outletContext?.showToast;
   const [override, setOverride] = useState(null);
   const activeOverride = override?.id === discussion.id ? override : null;
 
@@ -29,9 +32,12 @@ export default function DiscussionCard({ discussion, onOpenDetail }) {
   const handleSave = async () => {
     try {
       const res = await apiPost(`/discussions/${discussion.id}/save`, {});
-      setOverride({ id: discussion.id, votes, voted, saved: Boolean(res?.saved) });
-    } catch {
-      // Keep the last confirmed server state; a failed request is not a toggle.
+      const nextSaved = Boolean(res?.saved);
+      setOverride({ id: discussion.id, votes, voted, saved: nextSaved });
+      window.dispatchEvent(new Event('orvexa-library-refresh'));
+      showToast?.(nextSaved ? 'Saved to your library' : 'Removed from your library');
+    } catch (err) {
+      showToast?.(err.message || 'Unable to update saved item');
     }
   };
 
