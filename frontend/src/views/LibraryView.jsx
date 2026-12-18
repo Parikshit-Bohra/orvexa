@@ -54,6 +54,13 @@ export default function LibraryView() {
   const [activePost, setActivePost] = useState(null);
   const [noteEditor, setNoteEditor] = useState(null);
   const [noteDraft, setNoteDraft] = useState('');
+  const [itemMenuId, setItemMenuId] = useState(null);
+  const [collectionPickerItem, setCollectionPickerItem] = useState(null);
+  const [createCollectionOpen, setCreateCollectionOpen] = useState(false);
+  const [collectionName, setCollectionName] = useState('');
+  const [collectionDescription, setCollectionDescription] = useState('');
+  const [renameCollectionOpen, setRenameCollectionOpen] = useState(null);
+  const [renameName, setRenameName] = useState('');
 
   const loadLibrary = async () => {
     setLoading(true);
@@ -128,10 +135,12 @@ export default function LibraryView() {
   };
 
   const createCollection = async () => {
-    const name = window.prompt('Collection name');
-    if (!name?.trim()) return;
+    if (!collectionName.trim()) return;
     try {
-      await apiPost('/library/collections', { name: name.trim() });
+      await apiPost('/library/collections', { name: collectionName.trim(), description: collectionDescription.trim() });
+      setCreateCollectionOpen(false);
+      setCollectionName('');
+      setCollectionDescription('');
       await loadLibrary();
       showToast('Collection created');
     } catch (err) {
@@ -140,10 +149,13 @@ export default function LibraryView() {
   };
 
   const renameCollection = async (collection) => {
-    const name = window.prompt('New collection name', collection.name);
-    if (!name?.trim() || name.trim() === collection.name) return;
+    if (!renameName.trim() || renameName.trim() === collection.name) {
+      setRenameCollectionOpen(null);
+      return;
+    }
     try {
-      await apiPatch(`/library/collections/${collection.id}`, { name: name.trim() });
+      await apiPatch(`/library/collections/${collection.id}`, { name: renameName.trim() });
+      setRenameCollectionOpen(null);
       await loadLibrary();
       showToast('Collection renamed');
     } catch (err) {
@@ -177,15 +189,18 @@ export default function LibraryView() {
 
   const addToCollection = async (item) => {
     if (!collections.length) {
-      showToast('Create a collection first');
+      setCreateCollectionOpen(true);
       return;
     }
-    const choices = collections.map((collection, index) => `${index + 1}. ${collection.name}`).join('\n');
-    const selected = window.prompt(`Choose a collection:\n${choices}`);
-    const collection = collections[Number(selected) - 1];
-    if (!collection) return;
+    setCollectionPickerItem(item);
+  };
+
+  const chooseCollection = async (collection) => {
+    if (!collectionPickerItem) return;
     try {
-      await apiRequest(`/library/collections/${collection.id}/items/${item.id}`, { method: 'PUT' });
+      await apiRequest(`/library/collections/${collection.id}/items/${collectionPickerItem.id}`, { method: 'PUT' });
+      setCollectionPickerItem(null);
+      setItemMenuId(null);
       showToast(`Added to ${collection.name}`);
     } catch (err) {
       showToast(err.message || 'Unable to add item');
@@ -216,7 +231,7 @@ export default function LibraryView() {
             <p className="text-sm text-[#737b8d] dark:text-slate-400 mt-1">Your saved content, collections and reading list.</p>
           </div>
         </div>
-        <button type="button" onClick={createCollection} className="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#5369ce] hover:bg-[#465dc1] text-white text-xs font-bold shadow-sm">
+        <button type="button" onClick={() => setCreateCollectionOpen(true)} className="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#5369ce] hover:bg-[#465dc1] text-white text-xs font-bold shadow-sm">
           <span className="text-lg leading-none">+</span> Create Collection
         </button>
       </header>
@@ -282,12 +297,12 @@ export default function LibraryView() {
               <div className="space-y-2">
                 <button type="button" onClick={() => setActiveCollection(null)} className="text-xs underline">All collections</button>
                 <div className="flex gap-3 text-xs">
-                  <button type="button" onClick={() => renameCollection(activeCollection)} className="underline">Rename</button>
+                  <button type="button" onClick={() => { setRenameName(activeCollection.name); setRenameCollectionOpen(activeCollection); }} className="underline">Rename</button>
                   <button type="button" onClick={() => deleteCollection(activeCollection)} className="underline text-red-600">Delete</button>
                 </div>
               </div>
             )}
-            <button type="button" onClick={createCollection} className="w-full mt-4 border border-[#dfe1e8] dark:border-slate-700 rounded-lg py-2.5 text-xs font-semibold text-[#5369ce] flex items-center justify-center gap-1.5">
+            <button type="button" onClick={() => setCreateCollectionOpen(true)} className="w-full mt-4 border border-[#dfe1e8] dark:border-slate-700 rounded-lg py-2.5 text-xs font-semibold text-[#5369ce] flex items-center justify-center gap-1.5">
               <FolderPlus className="w-4 h-4" /> New Collection
             </button>
           </aside>
@@ -339,9 +354,22 @@ export default function LibraryView() {
                             <h3 className="mt-1 text-sm sm:text-base font-bold text-[#17213f] dark:text-white leading-tight">{toText(item.title)}</h3>
                             <p className="text-[11px] text-[#737b8d] mt-1">By {toText(item.author) || 'Unknown author'} · Saved {new Date(item.savedAt).toLocaleDateString()}</p>
                           </div>
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="relative flex items-center gap-1 shrink-0">
                             <Bookmark className="w-4 h-4 text-[#5369ce] fill-[#5369ce]" />
-                            <button type="button" onClick={() => removeSaved(item)} title="Unsave" aria-label="Unsave"><MoreVertical className="w-4 h-4 text-[#737b8d]" /></button>
+                            <button type="button" onClick={() => setItemMenuId((current) => current === item.id ? null : item.id)} aria-label="Saved item options" title="Saved item options">
+                              <MoreVertical className="w-4 h-4 text-[#737b8d]" />
+                            </button>
+                            {itemMenuId === item.id && (
+                              <div className="absolute right-0 top-7 z-20 w-44 rounded-xl border border-[#e2e4ea] bg-white dark:bg-slate-900 shadow-xl py-1 text-left">
+                                <button type="button" onClick={() => { setItemMenuId(null); openItem(item); }} className="block w-full px-3 py-2 text-xs hover:bg-[#f5f6fa] dark:hover:bg-slate-800">Open original</button>
+                                <button type="button" onClick={() => { setCollectionPickerItem(item); setItemMenuId(null); }} className="block w-full px-3 py-2 text-xs hover:bg-[#f5f6fa] dark:hover:bg-slate-800">Add to collection</button>
+                                <button type="button" onClick={() => { setNoteEditor(item.id); setNoteDraft(toText(item.personalNote) || ''); setItemMenuId(null); }} className="block w-full px-3 py-2 text-xs hover:bg-[#f5f6fa] dark:hover:bg-slate-800">Edit private note</button>
+                                {activeTab === 'collections' && activeCollection && (
+                                  <button type="button" onClick={() => { removeFromCollection(item); setItemMenuId(null); }} className="block w-full px-3 py-2 text-xs hover:bg-[#f5f6fa] dark:hover:bg-slate-800">Remove from collection</button>
+                                )}
+                                <button type="button" onClick={() => { removeSaved(item); setItemMenuId(null); }} className="block w-full px-3 py-2 text-xs text-red-600 hover:bg-red-50">Remove from library</button>
+                              </div>
+                            )}
                           </div>
                         </div>
                         <p className="text-xs text-[#737b8d] line-clamp-2 mt-2">{toText(item.description)}</p>
@@ -373,6 +401,54 @@ export default function LibraryView() {
               </div>
             )}
           </section>
+        </div>
+      )}
+
+      {collectionPickerItem && (
+        <div className="fixed inset-0 z-[60] bg-[#17213f]/35 flex items-center justify-center p-4" onClick={(event) => event.target === event.currentTarget && setCollectionPickerItem(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="collection-picker-title" className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-[#e2e4ea] dark:border-slate-700 shadow-2xl p-5">
+            <h2 id="collection-picker-title" className="text-lg font-bold text-[#17213f] dark:text-white">Add to collection</h2>
+            <p className="text-xs text-[#737b8d] mt-1 line-clamp-2">{toText(collectionPickerItem.title)}</p>
+            <div className="mt-4 space-y-2 max-h-72 overflow-y-auto">
+              {collections.map((collection) => (
+                <button key={collection.id} type="button" onClick={() => chooseCollection(collection)} className="w-full text-left rounded-xl border border-[#e4e5ea] dark:border-slate-700 px-3 py-3 hover:border-[#5369ce]">
+                  <span className="block text-sm font-semibold">{collection.name}</span>
+                  <span className="block text-[11px] text-[#737b8d]">{collection.itemCount} items</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 mt-5">
+              <button type="button" onClick={() => setCollectionPickerItem(null)} className="px-4 py-2 rounded-lg border text-xs font-bold">Cancel</button>
+              <button type="button" onClick={() => { setCollectionPickerItem(null); setCreateCollectionOpen(true); }} className="px-4 py-2 rounded-lg bg-[#5369ce] text-white text-xs font-bold">New collection</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {createCollectionOpen && (
+        <div className="fixed inset-0 z-[60] bg-[#17213f]/35 flex items-center justify-center p-4" onClick={(event) => event.target === event.currentTarget && setCreateCollectionOpen(false)}>
+          <form role="dialog" aria-modal="true" aria-labelledby="create-collection-title" onSubmit={(event) => { event.preventDefault(); createCollection(); }} className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-[#e2e4ea] dark:border-slate-700 shadow-2xl p-5">
+            <h2 id="create-collection-title" className="text-lg font-bold text-[#17213f] dark:text-white">Create collection</h2>
+            <label className="block text-xs font-semibold mt-4">Name<input autoFocus value={collectionName} onChange={(event) => setCollectionName(event.target.value)} required className="mt-1 w-full rounded-lg border border-[#dfe1e8] px-3 py-2 font-normal" /></label>
+            <label className="block text-xs font-semibold mt-3">Description<textarea value={collectionDescription} onChange={(event) => setCollectionDescription(event.target.value)} className="mt-1 w-full min-h-20 rounded-lg border border-[#dfe1e8] px-3 py-2 font-normal" /></label>
+            <div className="flex justify-end gap-2 mt-5">
+              <button type="button" onClick={() => setCreateCollectionOpen(false)} className="px-4 py-2 rounded-lg border text-xs font-bold">Cancel</button>
+              <button type="submit" disabled={!collectionName.trim()} className="px-4 py-2 rounded-lg bg-[#5369ce] text-white text-xs font-bold disabled:opacity-50">Create</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {renameCollectionOpen && (
+        <div className="fixed inset-0 z-[60] bg-[#17213f]/35 flex items-center justify-center p-4" onClick={(event) => event.target === event.currentTarget && setRenameCollectionOpen(null)}>
+          <form role="dialog" aria-modal="true" onSubmit={(event) => { event.preventDefault(); renameCollection(renameCollectionOpen); }} className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-[#e2e4ea] dark:border-slate-700 shadow-2xl p-5">
+            <h2 className="text-lg font-bold text-[#17213f] dark:text-white">Rename collection</h2>
+            <input autoFocus value={renameName} onChange={(event) => setRenameName(event.target.value)} required className="mt-4 w-full rounded-lg border border-[#dfe1e8] px-3 py-2" />
+            <div className="flex justify-end gap-2 mt-5">
+              <button type="button" onClick={() => setRenameCollectionOpen(null)} className="px-4 py-2 rounded-lg border text-xs font-bold">Cancel</button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#5369ce] text-white text-xs font-bold">Save</button>
+            </div>
+          </form>
         </div>
       )}
 
