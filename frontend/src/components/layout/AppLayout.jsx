@@ -208,6 +208,7 @@ export default function AppLayout() {
   };
 
   const isFeedRoute = location.pathname === '/app' || location.pathname === '/discover';
+  const isLibraryRoute = location.pathname === '/library';
 
   // Track sidebar hover state for blur effect
   const [leftSidebarHovered, setLeftSidebarHovered] = useState(false);
@@ -484,7 +485,13 @@ export default function AppLayout() {
         />
 
         <main className={`lantern-main ${isFeedRoute ? 'lantern-main-discover' : ''}`}>
-          <div className={isFeedRoute && feedLayout !== 'grid' ? 'lantern-feed' : 'w-full max-w-5xl min-w-0'}>
+          <div className={
+            isLibraryRoute
+              ? 'w-full max-w-none min-w-0'
+              : isFeedRoute && feedLayout !== 'grid'
+                ? 'lantern-feed'
+                : 'w-full max-w-5xl min-w-0'
+          }>
             <Outlet
               context={{
                 onOpenCreate: handleOpenCreate,
@@ -503,13 +510,15 @@ export default function AppLayout() {
           </div>
         </main>
 
-        <RightSidebar
-          onOpenCreateIdea={() => handleOpenCreate('Discussion')}
-          onOpenCreateCircle={() => handleOpenCreate('Circle')}
-          onPinnedChange={setRightSidebarPinned}
-          onMouseEnter={() => setRightSidebarHovered(true)}
-          onMouseLeave={() => setRightSidebarHovered(false)}
-        />
+        {!isLibraryRoute && (
+          <RightSidebar
+            onOpenCreateIdea={() => handleOpenCreate('Discussion')}
+            onOpenCreateCircle={() => handleOpenCreate('Circle')}
+            onPinnedChange={setRightSidebarPinned}
+            onMouseEnter={() => setRightSidebarHovered(true)}
+            onMouseLeave={() => setRightSidebarHovered(false)}
+          />
+        )}
       </div>
 
       {/* Mobile Bottom Quick-Action Bar */}
