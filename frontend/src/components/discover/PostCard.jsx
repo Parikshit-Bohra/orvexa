@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import LanternFeedItem from './LanternFeedItem';
 import InlinePostComments from './InlinePostComments';
 import { apiGet, apiPost, apiPatch, apiDelete } from '../../api/client';
@@ -13,8 +13,6 @@ export default function PostCard({
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const outletContext = useOutletContext();
-  const showToast = outletContext?.showToast;
 
   const [override, setOverride] = useState(null);
   const activeOverride = override?.id === post.id ? override : null;
@@ -113,10 +111,8 @@ export default function PostCard({
       const nextSaved = Boolean(res.saved);
       setOverride({ id: post.id, likes, liked, saved: nextSaved, commentCount });
       onPostUpdated?.({ ...post, saved: nextSaved, isSaved: nextSaved });
-      window.dispatchEvent(new Event('orvexa-library-refresh'));
-      showToast?.(nextSaved ? 'Saved to your library' : 'Removed from your library');
-    } catch (err) {
-      showToast?.(err.message || 'Unable to update saved item');
+    } catch {
+      // Keep the confirmed saved state unchanged; a failed request is not a toggle.
     }
   };
 

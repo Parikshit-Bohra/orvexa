@@ -82,12 +82,7 @@ export default function LibraryView() {
 
   useEffect(() => {
     const timer = window.setTimeout(loadLibrary, 250);
-    const refresh = () => loadLibrary();
-    window.addEventListener('orvexa-library-refresh', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('orvexa-library-refresh', refresh);
-    };
+    return () => window.clearTimeout(timer);
   }, [search, sort, status]);
 
   const selectCollection = async (collection) => {
@@ -120,7 +115,8 @@ export default function LibraryView() {
 
   const removeSaved = async (item) => {
     try {
-      await apiPost(`/library/items/${item.itemType}/${item.itemId}/save`, {});
+      const result = await apiPost(`/library/items/${item.itemType}/${item.itemId}/save`, {});
+      if (result?.saved !== false) return;
       setItems((current) => current.filter((saved) => saved.id !== item.id));
       showToast('Removed from library');
     } catch (err) {
@@ -360,7 +356,15 @@ export default function LibraryView() {
                             <p className="text-[11px] text-[#737b8d] mt-1">By {toText(item.author) || 'Unknown author'} · Saved {new Date(item.savedAt).toLocaleDateString()}</p>
                           </div>
                           <div className="relative flex items-center gap-1 shrink-0">
-                            <Bookmark className="w-4 h-4 text-[#5369ce] fill-[#5369ce]" />
+                            <button
+                              type="button"
+                              onClick={() => removeSaved(item)}
+                              aria-label="Remove from library"
+                              title="Remove from library"
+                              className="p-1 rounded-md text-[#5369ce] hover:bg-[#eef1ff]"
+                            >
+                              <Bookmark className="w-4 h-4 fill-current" />
+                            </button>
                             <button type="button" onClick={() => setItemMenuId((current) => current === item.id ? null : item.id)} aria-label="Saved item options" title="Saved item options">
                               <MoreVertical className="w-4 h-4 text-[#737b8d]" />
                             </button>

@@ -1,11 +1,8 @@
 import { useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
 import LanternFeedItem from './LanternFeedItem';
 import { apiPost } from '../../api/client';
 
 export default function KnowledgeCard({ article, onOpenReader }) {
-  const outletContext = useOutletContext();
-  const showToast = outletContext?.showToast;
   const [override, setOverride] = useState(null);
   const activeOverride = override?.id === article.id ? override : null;
 
@@ -37,12 +34,9 @@ export default function KnowledgeCard({ article, onOpenReader }) {
   const handleSave = async () => {
     try {
       const res = await apiPost(`/knowledge/${article.id}/save`, {});
-      const nextSaved = Boolean(res?.saved);
-      setOverride({ id: article.id, helpful, voted, saved: nextSaved });
-      window.dispatchEvent(new Event('orvexa-library-refresh'));
-      showToast?.(nextSaved ? 'Saved to your library' : 'Removed from your library');
-    } catch (err) {
-      showToast?.(err.message || 'Unable to update saved item');
+      setOverride({ id: article.id, helpful, voted, saved: Boolean(res?.saved) });
+    } catch {
+      // Keep the confirmed saved state unchanged; a failed request is not a toggle.
     }
   };
 
